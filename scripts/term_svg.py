@@ -100,7 +100,7 @@ def line_frames(pen) -> list[list[str]]:
         for i in (0, 1):
             st.append({"id": f"build-{i}", "kind": "build", "lane": i, "label": f"Build · lane {i + 1}", "state": states.get(f"build-{i}", "idle")})
             st.append({"id": f"judge-{i}", "kind": "judge", "lane": i, "label": f"Judge · lane {i + 1}", "state": states.get(f"judge-{i}", "idle")})
-        for k, label in (("combine", "Combine"), ("merge", "Push"), ("main", "Pull request")):
+        for k, label in (("combine", "Combine"), ("merge", "Push"), ("main", "PR")):
             st.append({"id": k, "kind": k, "lane": None, "label": label, "state": states.get(k, "idle")})
         names = {"f1": "CSV export", "f2": "Export button"}
         return {"stations": st, "tokens": [{"feature": f, "title": names[f], "state": "passed" if where in ("combine", "main") else "active", "at": where}

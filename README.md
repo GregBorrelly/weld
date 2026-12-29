@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A software factory in your terminal, on the Claude plan you already pay for.</b><br>
-  One agent plans, a second reviews the plan, builders work in their own worktrees, and a separate judge<br>
+  One agent plans, a second reviews the plan, builders work in their own worktrees, and a separate judge
   grades every build against your tests. What passes is delivered. Nobody babysits a diff.
 </p>
 
