@@ -1161,6 +1161,19 @@ class View:
         line = snap.get("line") or {}
         inner = width - 4
         out = self._tiles(width)
+        prs = self._pull_requests()
+        if prs:
+            card = []
+            for r in prs[:3]:
+                feats = [f for f in r.get("features") or [] if isinstance(f, dict)]
+                passed = sum(1 for f in feats if f.get("status") == "passed")
+                self._body.append((len(out) + 1 + len(card), ("url", str(r.get("note")))))
+                card.append(pen.c(g["ok"] + " ", "passed") + pen.c(clip(str(r.get("title") or r.get("brief") or ""), inner - 30, g["ell"]), "bold")
+                            + pen.c(f"   {passed} of {len(feats)} features passed and judged", "dim"))
+                self._body.append((len(out) + 1 + len(card), ("url", str(r.get("note")))))
+                card.append("  " + pen.c(str(r.get("note")), "active"))          # the whole address, never cut
+            card.append(pen.c("  click the address or press ", "dim") + pen.c("g", "brand") + pen.c(" to open it in your browser. Your branch was not touched.", "dim"))
+            out += box("Pull request ready for you" if len(prs) == 1 else "Pull requests ready for you", card, width, pen, "passed", str(len(prs)))
         try:
             asked = self.actions.asked() if hasattr(self.actions, "asked") else []
         except Exception:
@@ -1238,19 +1251,6 @@ class View:
                 idle.append(pen.c("n", "brand") + " gives it work, in your own words. The backlog is empty.")
             self._body.append((len(out) + len(idle), ("key", "s" if nxt else "n")))
             out += box("Idle", idle, width, pen)
-        prs = self._pull_requests()
-        if prs:
-            card = []
-            for r in prs[:3]:
-                feats = [f for f in r.get("features") or [] if isinstance(f, dict)]
-                passed = sum(1 for f in feats if f.get("status") == "passed")
-                self._body.append((len(out) + 1 + len(card), ("url", str(r.get("note")))))
-                card.append(pen.c(g["ok"] + " ", "passed") + pen.c(clip(str(r.get("title") or r.get("brief") or ""), inner - 30, g["ell"]), "bold")
-                            + pen.c(f"   {passed} of {len(feats)} features passed and judged", "dim"))
-                self._body.append((len(out) + 1 + len(card), ("url", str(r.get("note")))))
-                card.append("  " + pen.c(str(r.get("note")), "active"))          # the whole address, never cut
-            card.append(pen.c("  click the address or press ", "dim") + pen.c("g", "brand") + pen.c(" to open it in your browser. Your branch was not touched.", "dim"))
-            out += box("Pull request ready for you" if len(prs) == 1 else "Pull requests ready for you", card, width, pen, "passed", str(len(prs)))
         look = [pen.c("! ", "failed" if a.get("kind") == "failed" else "warn") + clip(str(a.get("text", "")), inner - 2, g["ell"])
                 for a in snap.get("attention") or [] if isinstance(a, dict) and "is a pull request waiting for you" not in str(a.get("text"))]
         if look:

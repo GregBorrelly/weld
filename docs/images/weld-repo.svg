@@ -161,7 +161,7 @@
 <text x="900.0" y="305.0" fill="#e0b23c" textLength="218.4" lengthAdjust="spacingAndGlyphs">╰────────────────────────╯</text>
 <text x="43.2" y="324.0" fill="#8d8676" textLength="50.4" lengthAdjust="spacingAndGlyphs">resets</text>
 <text x="102.0" y="324.0" fill="#8d8676" textLength="16.8" lengthAdjust="spacingAndGlyphs">at</text>
-<text x="127.2" y="324.0" fill="#8d8676" textLength="50.4" lengthAdjust="spacingAndGlyphs">13:11,</text>
+<text x="127.2" y="324.0" fill="#8d8676" textLength="50.4" lengthAdjust="spacingAndGlyphs">13:22,</text>
 <text x="186.0" y="324.0" fill="#8d8676" textLength="16.8" lengthAdjust="spacingAndGlyphs">in</text>
 <text x="211.2" y="324.0" fill="#8d8676" textLength="42.0" lengthAdjust="spacingAndGlyphs">4h46m</text>
 <text x="295.2" y="324.0" fill="#8d8676" textLength="16.8" lengthAdjust="spacingAndGlyphs">╭─</text>
@@ -318,12 +318,10 @@
 <text x="1084.8" y="590.0" fill="#e0b23c" textLength="8.4" lengthAdjust="spacingAndGlyphs">5</text>
 <text x="1101.6" y="590.0" fill="#e0b23c" textLength="8.4" lengthAdjust="spacingAndGlyphs">─</text>
 <text x="1110.0" y="590.0" fill="#e0b23c" textLength="8.4" lengthAdjust="spacingAndGlyphs">╮</text>
-<text x="26.4" y="609.0" fill="#ece6d8" textLength="8.4" lengthAdjust="spacingAndGlyphs">(</text>
-<text x="43.2" y="609.0" fill="#ece6d8" textLength="8.4" lengthAdjust="spacingAndGlyphs">)</text>
-<text x="60.0" y="609.0" fill="#ece6d8" textLength="33.6" lengthAdjust="spacingAndGlyphs">your</text>
-<text x="102.0" y="609.0" fill="#ece6d8" textLength="50.4" lengthAdjust="spacingAndGlyphs">plan&#x27;s</text>
-<text x="160.8" y="609.0" fill="#ece6d8" textLength="58.8" lengthAdjust="spacingAndGlyphs">default</text>
-<text x="228.0" y="609.0" fill="#ece6d8" textLength="42.0" lengthAdjust="spacingAndGlyphs">model</text>
+<text x="43.2" y="609.0" fill="#8d8676" textLength="8.4" lengthAdjust="spacingAndGlyphs">(</text>
+<text x="60.0" y="609.0" fill="#8d8676" textLength="8.4" lengthAdjust="spacingAndGlyphs">)</text>
+<text x="76.8" y="609.0" fill="#8d8676" textLength="33.6" lengthAdjust="spacingAndGlyphs">Plan</text>
+<text x="118.8" y="609.0" fill="#8d8676" textLength="58.8" lengthAdjust="spacingAndGlyphs">default</text>
 <text x="295.2" y="609.0" fill="#e0b23c" textLength="8.4" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="312.0" y="609.0" fill="#e0b23c" textLength="8.4" lengthAdjust="spacingAndGlyphs">!</text>
 <text x="328.8" y="609.0" fill="#ece6d8" textLength="25.2" lengthAdjust="spacingAndGlyphs">The</text>
@@ -542,7 +540,7 @@
 <text x="379.2" y="875.0" fill="#8d8676" textLength="730.8" lengthAdjust="spacingAndGlyphs">───────────────────────────────────────────────────────────────────────────────────────</text>
 <text x="1110.0" y="875.0" fill="#8d8676" textLength="8.4" lengthAdjust="spacingAndGlyphs">╮</text>
 <text x="295.2" y="894.0" fill="#8d8676" textLength="8.4" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="312.0" y="894.0" fill="#8d8676" textLength="42.0" lengthAdjust="spacingAndGlyphs">08:24</text>
+<text x="312.0" y="894.0" fill="#8d8676" textLength="42.0" lengthAdjust="spacingAndGlyphs">08:34</text>
 <text x="370.8" y="894.0" fill="#ece6d8" textLength="25.2" lengthAdjust="spacingAndGlyphs">The</text>
 <text x="404.4" y="894.0" fill="#ece6d8" textLength="58.8" lengthAdjust="spacingAndGlyphs">planner</text>
 <text x="471.6" y="894.0" fill="#ece6d8" textLength="16.8" lengthAdjust="spacingAndGlyphs">is</text>
@@ -574,6 +572,6 @@
 <text x="723.6" y="913.0" fill="#8d8676" textLength="33.6" lengthAdjust="spacingAndGlyphs">help</text>
 <text x="782.4" y="913.0" fill="#8d8676" textLength="8.4" lengthAdjust="spacingAndGlyphs">q</text>
 <text x="799.2" y="913.0" fill="#8d8676" textLength="33.6" lengthAdjust="spacingAndGlyphs">quit</text>
-<text x="1042.8" y="913.0" fill="#8d8676" textLength="67.2" lengthAdjust="spacingAndGlyphs">08:25:16</text>
+<text x="1042.8" y="913.0" fill="#8d8676" textLength="67.2" lengthAdjust="spacingAndGlyphs">08:35:43</text>
 </g>
 </svg>

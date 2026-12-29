@@ -32,7 +32,7 @@ PROVIDERS: dict[str, Provider] = {
     "claude": Provider(
         key="claude", name="Claude Code",
         models=(("sonnet", "Sonnet: quick, light on your plan"), ("opus", "Opus: strongest, heavy on your plan"),
-                ("haiku", "Haiku: quickest and lightest"), ("", "your plan's default model")),
+                ("haiku", "Haiku: quickest and lightest"), ("", "Plan default: the model your plan uses")),
         make=lambda model=None: Worker(model=model or None),
         sign_in="claude setup-token, then weld token"),
 }
