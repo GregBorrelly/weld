@@ -123,7 +123,7 @@ def build(page: str, snap: dict, taken: float) -> str:
     end = page.find(">", body) + 1 if body >= 0 else -1
     if end > 0:
         page = page[:end] + BANNER + page[end:]
-    return page.replace("<title>weld watch</title>", "<title>Software factory: live demo</title>")
+    return page.replace("<title>weld watch</title>", "<title>Weld: live demo</title>")
 
 
 def main(argv: list[str] | None = None) -> int:
