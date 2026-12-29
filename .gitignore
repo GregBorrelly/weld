@@ -1,0 +1,9 @@
+.weld/
+.factory/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+site/
+.DS_Store

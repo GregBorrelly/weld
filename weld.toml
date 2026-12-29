@@ -1,0 +1,31 @@
+# The factory's contract with itself: it is its own first client.
+[project]
+name = "software-factory"
+scenarios = "scenarios"
+backlog = "BACKLOG.md"
+protected = ["weld/prompts/evaluator.md", "BACKLOG.md"]   # the judge's instructions are not the builder's to soften
+
+[commands]
+test = "python3 scripts/partest.py"   # the same unit tests, one process per core (about a quarter of the time)
+check = ["python3 -m compileall -q weld", "python3 -m weld demo"]
+screenshot = "python3 scripts/screenshot.py"   # pictures of the dashboard for the judge; built by the "judge can see" item
+
+[agents]
+max_turns = 150
+max_attempts = 3
+model = "sonnet"            # the default worker model; cheaper than the account default
+planner_model = "opus"      # the plan is where a wrong decision costs most
+builder_model = "sonnet"    # 16 Dec, Greg: Opus builders drew most of the usage pool; Sonnet to cut usage
+daily_budget_usd = 100000.0   # effectively off (Greg, 16 Dec 2026): runs are on a subscription, the figure is an estimate at API rates and nothing is billed; the plan's usage limit is the real cap
+parallel_builders = 30   # the ceiling (Greg, 16 Dec). A run only uses as many as its plan has features that do not depend on each other
+planners = 1            # one plan at a time (16 Dec: three at once burned the pool; turned back down at Greg's request)
+area_planners = 0       # off (16 Dec, tokens): one planner writes the whole plan
+plan_ahead = false      # off (16 Dec, tokens): planning ahead was thrown away when the limit hit
+review_lenses_over = 0  # off (16 Dec, tokens): one reviewer per plan
+
+[improve]
+# What self-proposed rounds work on once the backlog is empty (read by the proposer once the "standing focus" item is built).
+focus = "Make the factory watch dashboard worthy of an awwwards.com site of the day: impressive, original, beautifully crafted, and above all useful to the person watching the factory, with excellent UX."
+
+[design]
+references = []   # screenshots of sites to hold the design to; see docs/design/references/README.md (the pictures are not in this repository)

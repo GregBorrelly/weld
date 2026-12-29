@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory · the line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#efe9dc; --paper-2:#e7e0d0; --card:#f6f2e9;
+  --ink:#17150f; --ink-2:#4a463c; --ink-3:#6f695b; --rule:#cfc6b2; --rule-2:#ddd5c3;
+  --live:#ff4a1c;            /* signature: work happening now */
+  --pass:#167a52; --wait:#b77a00; --fail:#c8243a; --idle:#8b8574;
+  --serif:"Instrument Serif", Georgia, serif;
+  --sans:"Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono:"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{
+  margin:0; color:var(--ink); font:400 15px/1.45 var(--sans);
+  /* the grid is drafting paper for the diagram: it fades out below it, and the rest of the page is plain paper */
+  background:
+    linear-gradient(to bottom, rgba(239,233,220,0) 0, rgba(239,233,220,0) 520px, #efe9dc 760px) 0 0 / 100% 100% no-repeat,
+    radial-gradient(1200px 600px at 70% -10%, #f7f1e3 0%, transparent 60%),
+    linear-gradient(var(--rule-2) 1px, transparent 1px) 0 0/ 40px 40px,
+    linear-gradient(90deg, var(--rule-2) 1px, transparent 1px) 0 0/ 40px 40px,
+    var(--paper);
+  -webkit-font-smoothing:antialiased;
+}
+body::after{ /* paper grain */
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.35; mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.wrap{max-width:1440px; margin:0 auto; padding:0 24px}
+:focus-visible{outline:2px solid var(--live); outline-offset:3px; border-radius:4px}
+
+
+/* ---------- diagram or table ---------- */
+.views{display:inline-flex; margin:14px 0 0; border:1px solid var(--ink); border-radius:30px; overflow:hidden}
+.views button{appearance:none; border:0; background:transparent; padding:5px 16px; font:500 13px var(--sans); color:var(--ink); cursor:pointer}
+.views button[aria-selected="true"]{background:var(--ink); color:var(--paper)}
+.now-table{margin:14px 0 26px; background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:6px 18px 10px}
+.now-table table{width:100%; border-collapse:collapse; font:400 14px/1.4 var(--sans)}
+.now-table caption{caption-side:top; text-align:left; padding:10px 0 8px; color:var(--ink-2); font-size:13.5px}
+.now-table th{text-align:left; font:500 11px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); padding:8px 12px 8px 0; border-bottom:1px solid var(--ink)}
+.now-table td{padding:10px 12px 10px 0; border-bottom:1px solid var(--rule); vertical-align:top}
+.now-table tr:last-child td{border-bottom:0}
+.now-table td:nth-child(2), .now-table td:nth-child(3), .now-table td:nth-child(7){white-space:nowrap}
+.now-table .n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+.now-table td b{font:600 11.5px var(--mono); margin-right:8px}
+.now-table td i{display:inline-block; width:10px; height:10px; border-radius:50%; border:1.2px solid var(--ink); margin-right:7px}
+.now-table .grp td{font:500 11px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); padding-top:16px; border-bottom:1px solid var(--rule)}
+
+/* ---------- memory ---------- */
+.mem-line{fill:none; stroke:var(--pass); stroke-width:2; stroke-dasharray:2 7; stroke-linecap:round; animation:memflow 1.4s linear infinite}
+@keyframes memflow{to{stroke-dashoffset:-18}}
+@media (prefers-reduced-motion: reduce){.mem-line{animation:none}}
+.mem-lbl{font:400 13px var(--sans); fill:var(--pass)}
+.mem-box{fill:var(--card); stroke:var(--pass); stroke-width:1.6}
+.mem-rec{fill:var(--paper-2); stroke:var(--ink); stroke-width:1}
+.mem-top{fill:var(--pass)}
+
+/* ---------- what am I looking at ---------- */
+.orient{display:flex; justify-content:space-between; align-items:center; gap:28px; padding:14px 0 0; flex-wrap:wrap}
+.orient-what{font:400 15px/1.45 var(--sans); color:var(--ink-2); max-width:780px}
+.orient-what b{font-weight:600; color:var(--ink)}
+.live-badge{display:inline-flex; align-items:center; gap:6px; margin-right:10px; padding:2px 9px 2px 8px; border:1px solid var(--live); border-radius:30px;
+  font:600 11px/1.5 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--live); vertical-align:1px}
+.live-badge i{width:7px; height:7px; border-radius:50%; background:var(--live); animation:beat 1.8s infinite}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font:400 13px var(--sans); color:var(--ink-2)}
+.legend span{display:inline-flex; align-items:center; gap:6px; white-space:nowrap}
+.legend i{width:11px; height:11px; border-radius:50%; border:1.2px solid var(--ink)}
+
+/* ---------- header ---------- */
+header.top{display:grid; grid-template-columns:1fr auto; grid-template-areas:"mark updated" "status status"; column-gap:28px; row-gap:12px; align-items:end; padding:22px 0 14px; border-bottom:1px solid var(--ink)}
+.mark{grid-area:mark; display:flex; gap:10px; align-items:center; font:500 12px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase}
+.mark svg{display:block}
+.status{grid-area:status; display:flex; align-items:baseline; gap:14px; min-width:0}
+.status .pulse{width:12px; height:12px; border-radius:50%; background:var(--live); align-self:center; flex:none; box-shadow:0 0 0 0 rgba(255,74,28,.5); animation:beat 1.8s infinite}
+@keyframes beat{0%{box-shadow:0 0 0 0 rgba(255,74,28,.55)}70%{box-shadow:0 0 0 14px rgba(255,74,28,0)}100%{box-shadow:0 0 0 0 rgba(255,74,28,0)}}
+.status h1{margin:0; font:400 38px/1.05 var(--serif); letter-spacing:-.01em}
+.status h1 em{font-style:italic; color:var(--live)}
+.status h1 .clock{font:400 .62em var(--mono); letter-spacing:-.02em; color:var(--ink-2); font-variant-numeric:tabular-nums}
+.updated{grid-area:updated; font:400 12px/1.4 var(--mono); color:var(--ink-2); text-align:right; white-space:nowrap}
+.updated b{color:var(--ink); font-weight:500}
+
+/* ---------- the line ---------- */
+.line-wrap{position:relative; margin:6px -8px 0}
+svg.line{display:block; width:100%; height:auto; overflow:visible}
+.trk{fill:none; stroke:var(--ink); stroke-width:1.5}
+.trk-bed{fill:none; stroke:var(--paper-2); stroke-width:18; stroke-linecap:round}
+.arc{fill:none; stroke:var(--ink-3); stroke-width:1.2; stroke-dasharray:3 5}
+.arc-lbl{font:400 13px var(--sans); fill:var(--ink-2)}
+.st-ring{fill:var(--card); stroke:var(--ink); stroke-width:1.5}
+.st-halo{fill:none; stroke:var(--live); stroke-width:2; stroke-dasharray:4 7; transform-box:fill-box; transform-origin:center; animation:spin 9s linear infinite}
+.st-halo.slow{stroke:var(--wait); animation-duration:40s; stroke-dasharray:2 9}
+@keyframes spin{to{transform:rotate(360deg)}}
+.st-glow{fill:var(--live); opacity:.12; transform-box:fill-box; transform-origin:center; animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.22; transform:scale(1.12)}}
+.st-name{font:italic 400 30px var(--serif); fill:var(--ink)}
+.st-role{font:500 11.5px var(--mono); letter-spacing:.1em; text-transform:uppercase; fill:var(--ink-2)}
+.st-act{font:400 13.5px var(--sans); fill:var(--ink)}
+.st-act.live{fill:var(--live)}
+.st-act.warn{fill:var(--wait)}
+.st-idx{font:500 11.5px var(--mono); letter-spacing:.08em; fill:var(--ink-2)}
+.tok{cursor:pointer; outline:none}
+.tok circle.body{stroke:var(--ink); stroke-width:1.4}
+.tok text{font:600 11px var(--mono); fill:#fff; text-anchor:middle; dominant-baseline:central; pointer-events:none}
+.tok .att{font:500 9px var(--mono); fill:var(--ink); text-anchor:start}
+.tok:hover circle.body, .tok:focus-visible circle.body{stroke-width:3}
+.tok:focus-visible circle.body{stroke:var(--live)}
+.tok .ring{fill:none; stroke-width:1.5; opacity:.9}
+.tok.flash circle.body{animation:flash .9s ease-out}
+@keyframes flash{0%{filter:brightness(2.2)}100%{filter:none}}
+.hopper rect{fill:var(--card); stroke:var(--ink); stroke-width:1}
+.hopper text{font:400 13px var(--sans); fill:var(--ink)}
+.dot{fill:var(--live)}
+.bin{fill:none; stroke:var(--fail); stroke-width:1.2; stroke-dasharray:2 3}
+.main-bar{fill:var(--ink)}
+.hl circle.body{stroke:var(--live)!important; stroke-width:3.5!important}
+
+.tip{position:absolute; pointer-events:none; z-index:5; min-width:220px; max-width:300px; background:var(--ink); color:var(--paper);
+  padding:10px 12px 11px; border-radius:6px; font:400 12.5px/1.4 var(--sans); opacity:0; transform:translate(-50%, calc(-100% - 14px)) scale(.96);
+  transition:opacity .15s, transform .15s; box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+.tip.on{opacity:1; transform:translate(-50%, calc(-100% - 18px)) scale(1)}
+.tip .k{font:500 10px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:#bdb4a0; display:block; margin-bottom:3px}
+.tip b{font-weight:500}
+.tip .v{display:block; margin-top:6px; font:400 11px var(--mono); color:#d8cfbb}
+
+/* ---------- feed ticker under the line ---------- */
+.feed{display:flex; gap:12px; align-items:center; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); padding:9px 0; overflow:hidden; height:40px}
+.feed .lbl{font:500 10.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3); flex:none}
+.feed ol{list-style:none; margin:0; padding:0; position:relative; flex:1; height:20px}
+.feed li{position:absolute; inset:0; white-space:nowrap; font-size:14px; transition:transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s}
+.feed li time{font:400 11px var(--mono); color:var(--ink-3); margin-right:10px}
+.feed li.in{transform:translateY(100%); opacity:0}
+.feed li.out{transform:translateY(-100%); opacity:0}
+
+/* ---------- first-screen strip ---------- */
+.strip{display:grid; grid-template-columns:1.25fr 1.25fr .9fr; gap:0; padding:14px 0 22px}
+.strip > section{padding:0 24px; border-left:1px solid var(--rule)}
+.strip > section:first-child{padding-left:0; border-left:0}
+.eyebrow{font:500 10.5px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); margin:0 0 10px; display:flex; gap:8px; align-items:center}
+.eyebrow .n{background:var(--ink); color:var(--paper); border-radius:20px; padding:3px 7px; letter-spacing:0}
+.eyebrow .n.red{background:var(--fail)}
+.now-title{font:400 25px/1.1 var(--serif); margin:0 0 4px}
+.now-title small{font:400 11px var(--mono); color:var(--ink-3); margin-left:6px; vertical-align:middle}
+.feat-row{display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 0}
+.chip{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--rule); background:var(--card); border-radius:30px; padding:4px 12px 4px 5px; font:400 13px var(--sans); color:var(--ink); cursor:pointer}
+.chip i{width:16px; height:16px; border-radius:50%; display:inline-grid; place-items:center; font:500 8.5px var(--mono); color:#fff; font-style:normal}
+.chip:hover{border-color:var(--ink)}
+.attn{list-style:none; margin:0; padding:0; display:grid; gap:8px}
+.attn li{display:grid; grid-template-columns:14px 1fr auto; gap:10px; align-items:start; padding:9px 12px; background:var(--card); border:1px solid var(--rule); border-radius:8px; cursor:pointer; transition:transform .2s, border-color .2s}
+.attn li:hover{transform:translateX(3px); border-color:var(--ink)}
+.attn .g{width:12px; height:12px; border-radius:50%; margin-top:4px}
+.attn p{margin:0; font-size:13.5px; line-height:1.35}
+.attn p b{font-weight:500}
+.attn time{font:400 11px var(--mono); color:var(--ink-3); white-space:nowrap; margin-top:2px}
+.spend .big{font:400 54px/1 var(--serif); letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.spend .big small{font:400 15px var(--mono); color:var(--ink-3); margin-left:4px; letter-spacing:0}
+.gauge{position:relative; height:10px; border:1px solid var(--ink); border-radius:10px; margin:12px 0 8px; overflow:hidden; background:var(--card)}
+.gauge span{position:absolute; inset:0 auto 0 0; background:repeating-linear-gradient(-45deg, var(--ink) 0 3px, #3a362c 3px 6px); width:0; transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
+.gauge::after{content:""; position:absolute; left:80%; top:-2px; bottom:-2px; width:1px; background:var(--live)}
+.spend p{margin:0; font-size:12.5px; color:var(--ink-2)}
+.spend p.m{font:400 11px var(--mono); color:var(--ink-3); margin-top:6px}
+
+/* ---------- below the fold ---------- */
+.lower{display:grid; grid-template-columns:1.35fr 1fr; gap:0 48px; border-top:1px solid var(--ink); padding:26px 0 30px}
+h2{font:400 38px/1 var(--serif); margin:0 0 4px; letter-spacing:-.01em}
+h2 em{color:var(--ink-3)}
+.sub{font:400 12px var(--mono); color:var(--ink-3); margin:0 0 18px}
+.ship{list-style:none; margin:0; padding:0}
+.ship li{display:grid; grid-template-columns:70px 1fr 170px; gap:16px; padding:14px 0; border-top:1px solid var(--rule); align-items:start}
+.ship li:last-child{border-bottom:1px solid var(--rule)}
+.ship time{font:400 11.5px var(--mono); color:var(--ink-3); padding-top:3px}
+.ship h3{margin:0 0 3px; font:500 15.5px/1.3 var(--sans)}
+.ship h3 small{font:400 10.5px var(--mono); color:var(--ink-3); margin-left:6px}
+.ship p{margin:0; font-size:13.5px; color:var(--ink-2)}
+.ship details{margin-top:6px}
+.ship summary{font:400 11.5px var(--mono); color:var(--ink-3); cursor:pointer; list-style:none}
+.ship summary::before{content:"+ "; color:var(--live)}
+.ship details[open] summary::before{content:"– "}
+.ship details ul{margin:6px 0 0; padding:0; list-style:none; font-size:12.5px; color:var(--ink-2)}
+.ship details li{display:block; border:0; padding:2px 0}
+.ship details li span{font:400 11px var(--mono); color:var(--pass)}
+.journey{display:block; width:170px; height:40px}
+.journey .j-trk{stroke:var(--ink-3); stroke-width:1; fill:none}
+.journey .j-st{fill:var(--card); stroke:var(--ink); stroke-width:1}
+.journey .j-loop{fill:none; stroke:var(--wait); stroke-width:1.2}
+.journey text{font:400 8px var(--mono); fill:var(--ink-3); text-anchor:middle}
+.show-all{margin-top:12px; font:400 12px var(--mono); background:none; border:1px solid var(--ink); border-radius:30px; padding:6px 14px; cursor:pointer; color:var(--ink)}
+.show-all:hover{background:var(--ink); color:var(--paper)}
+
+.queue{list-style:none; margin:0; padding:0; counter-reset:q; position:relative}
+.queue li{counter-increment:q; position:relative; display:grid; grid-template-columns:34px 1fr; gap:10px; padding:12px 14px; margin-bottom:-1px;
+  background:var(--card); border:1px solid var(--ink); transition:transform .3s}
+.queue li:nth-child(1){transform:translateX(0); border-left:4px solid var(--live)}
+.queue li:nth-child(2){transform:translateX(10px)}
+.queue li:nth-child(3){transform:translateX(20px)}
+.queue li:nth-child(4){transform:translateX(30px)}
+.queue li:nth-child(5){transform:translateX(40px)}
+.queue li:hover{transform:translateX(-4px)}
+.queue li::before{content:counter(q, decimal-leading-zero); font:400 11px var(--mono); color:var(--ink-3); padding-top:2px}
+.queue b{font-weight:500; font-size:14px; display:block}
+.queue span{font-size:12.5px; color:var(--ink-2)}
+.more{font:400 12px var(--mono); color:var(--ink-3); margin:16px 0 0 50px}
+
+.health{display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); margin-bottom:40px}
+.health > div{padding:18px 20px 16px; border-left:1px solid var(--rule)}
+.health > div:first-child{border-left:0; padding-left:0}
+.health .v{font:400 46px/1 var(--serif); font-variant-numeric:tabular-nums}
+.health .v small{font:400 13px var(--mono); color:var(--ink-3); margin-left:4px}
+.health .l{font:400 12.5px var(--sans); color:var(--ink-2); margin-top:4px}
+.health .t{font:400 11px var(--mono); margin-top:2px}
+.up{color:var(--pass)} .down{color:var(--pass)} .bad{color:var(--fail)}
+.health svg{display:block; width:100%; height:30px; margin-top:8px}
+.health polyline{fill:none; stroke:var(--ink); stroke-width:1.3}
+.health circle{fill:var(--live)}
+footer{font:400 11px var(--mono); color:var(--ink-3); padding:0 0 30px; display:flex; justify-content:space-between}
+
+/* first load */
+.stage{opacity:0; transform:translateY(10px); transition:opacity .8s, transform .8s cubic-bezier(.2,.8,.2,1)}
+.ready .stage{opacity:1; transform:none}
+.ready .stage.d1{transition-delay:.1s} .ready .stage.d2{transition-delay:.35s} .ready .stage.d3{transition-delay:.6s}
+.draw{stroke-dasharray:var(--len); stroke-dashoffset:var(--len); transition:stroke-dashoffset 1.6s cubic-bezier(.6,0,.2,1)}
+.ready .draw{stroke-dashoffset:0}
+
+@media (max-width:980px){
+  .strip{grid-template-columns:1fr; gap:22px}
+  .strip > section{border-left:0; padding:0}
+  .lower{grid-template-columns:1fr; gap:36px}
+  .health{grid-template-columns:repeat(2,1fr)}
+  .status h1{font-size:30px}
+  header.top{grid-template-columns:1fr}
+  .updated{text-align:left}
+  .ship li{grid-template-columns:56px 1fr}
+  .ship .journey{grid-column:2}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important; transition-duration:.01s!important}
+  .stage{transition:opacity .4s!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top stage">
+  <div class="mark">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="5" cy="13" r="3.5" fill="none" stroke="#17150f" stroke-width="1.4"/><circle cx="21" cy="13" r="3.5" fill="#ff4a1c"/><path d="M8.5 13h9" stroke="#17150f" stroke-width="1.4"/></svg>
+    software-factory
+  </div>
+  <div class="status" role="status">
+    <span class="pulse" aria-hidden="true"></span>
+    <h1>Running: round 7, <em>building features 3 &amp; 4 of 5</em>, <span style="white-space:nowrap"><span class="clock" id="runClock">12:04</span> in</span></h1>
+  </div>
+  <div class="updated">self-running loop · since 06:40<br>updated <b id="ago">1s</b> ago · <span title="Tue 16 Dec 2026, 14:16:31">14:16</span></div>
+</header>
+
+<!-- ======================= THE LINE ======================= -->
+<div class="orient stage d1">
+  <div class="orient-what"><span class="live-badge"><i></i>Live</span>
+    <span id="whatDiagram"><b>The factory line, as it is right now.</b> Work moves left to right: an item leaves the backlog and is planned and reviewed; its features are built and judged in lanes, combined, then merged. Each dot is one feature. The green line underneath is the factory's memory: every finished item leaves a summary that flows back to the next plan.</span><span id="whatTable" hidden><b>Everything the factory is doing right now.</b> One row per piece of work: the features of the item being built, anything else running, and what is waiting on you.</span></div>
+  <div class="legend" aria-label="What the dots mean">
+    <span><i style="background:var(--live)"></i>being worked on</span>
+    <span><i style="background:var(--wait)"></i>slow or waiting</span>
+    <span><i style="background:var(--pass)"></i>passed</span>
+    <span><i style="background:var(--fail)"></i>failed</span>
+    <span><i style="background:var(--idle)"></i>not started</span>
+  </div>
+</div>
+<div class="views" role="tablist" aria-label="How to look at what is going on">
+  <button role="tab" id="vDiagram" aria-selected="true">Diagram</button>
+  <button role="tab" id="vTable" aria-selected="false">Table</button>
+</div>
+<div class="now-table" id="tableView" hidden>
+  <table>
+    <caption>What is going on at the moment: every feature of the item being built, and anything else the factory is running.</caption>
+    <thead><tr><th>Work</th><th>Step</th><th>Who has it</th><th>Doing right now</th><th class="n">Try</th><th class="n">In this step</th><th>State</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="7">Round 7 · The factory knows where its tokens go · 5 features</td></tr>
+      <tr><td><b>F3</b> Tokens beside dollars on the dashboard</td><td>Judge</td><td>Judge A</td><td>criterion 1 of 3, reading the diff</td><td class="n">1</td><td class="n">2 min</td><td><i style="background:var(--live)"></i>being judged</td></tr>
+      <tr><td><b>F4</b> A project map kept after every merge</td><td>Build</td><td>Builder B</td><td>running tests, quiet for 3 min</td><td class="n">2</td><td class="n">7 min</td><td><i style="background:var(--wait)"></i>slow</td></tr>
+      <tr><td><b>F1</b> Record token counts on every agent.done</td><td>Combined</td><td>Factory</td><td>passed 9.1; waits at merge for the rest</td><td class="n">1</td><td class="n">14 min</td><td><i style="background:var(--pass)"></i>passed</td></tr>
+      <tr><td><b>F2</b> Per-role token totals in the report</td><td>Combined</td><td>Factory</td><td>passed 8.8; waits at merge for the rest</td><td class="n">1</td><td class="n">11 min</td><td><i style="background:var(--pass)"></i>passed</td></tr>
+      <tr><td><b>F5</b> Spec slices for builder and evaluator</td><td>Not started</td><td>—</td><td>waits for feature 3 to be combined</td><td class="n">—</td><td class="n">—</td><td><i style="background:var(--idle)"></i>not started</td></tr>
+      <tr class="grp"><td colspan="7">Also running</td></tr>
+      <tr><td><b>Design</b> three mock-ups of the dashboard</td><td>Designing</td><td>Designer 2 of 3</td><td>writing the living-diagram mock-up</td><td class="n">1</td><td class="n">6 min</td><td><i style="background:var(--live)"></i>being worked on</td></tr>
+      <tr class="grp"><td colspan="7">Waiting on you</td></tr>
+      <tr><td><b>Run</b> A merge that conflicts never leaves the project broken</td><td>Stopped</td><td>—</td><td>failed after three tries on its second feature</td><td class="n">3</td><td class="n">45 min ago</td><td><i style="background:var(--fail)"></i>failed</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="line-wrap stage d1" id="lineWrap">
+<svg class="line" id="line" viewBox="0 0 1440 520" role="img" aria-label="The factory line: backlog, plan, review, two lanes each with a builder and a judge, combine, merge, main. Five features of the current run are on the line.">
+  <defs>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter>
+    <marker id="arrMem" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9" fill="none" stroke="#167a52" stroke-width="1.6"/></marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9" fill="none" stroke="#6f695b" stroke-width="1.4"/></marker>
+  </defs>
+
+  <!-- track bed and track -->
+  <g id="tracks">
+    <path class="trk-bed" d="M118,220 L500,220"/>
+    <path class="trk-bed" d="M500,220 C545,220 545,150 590,150 L910,150 C955,150 955,220 1000,220"/>
+    <path class="trk-bed" d="M500,220 C545,220 545,290 590,290 L910,290 C955,290 955,220 1000,220"/>
+    <path class="trk-bed" d="M1000,220 L1380,220"/>
+
+    <path id="p-in"  class="trk draw" d="M118,220 L250,220"/>
+    <path id="p-pr"  class="trk draw" d="M250,220 L400,220"/>
+    <path id="p-rs"  class="trk draw" d="M400,220 L500,220"/>
+    <path id="p-a1"  class="trk draw" d="M500,220 C545,220 545,150 590,150 L640,150"/>
+    <path id="p-a2"  class="trk draw" d="M640,150 L860,150"/>
+    <path id="p-a3"  class="trk draw" d="M860,150 L910,150 C955,150 955,220 1000,220"/>
+    <path id="p-b1"  class="trk draw" d="M500,220 C545,220 545,290 590,290 L640,290"/>
+    <path id="p-b2"  class="trk draw" d="M640,290 L860,290"/>
+    <path id="p-b3"  class="trk draw" d="M860,290 L910,290 C955,290 955,220 1000,220"/>
+    <path id="p-jc"  class="trk draw" d="M1000,220 L1090,220"/>
+    <path id="p-cm"  class="trk draw" d="M1090,220 L1260,220"/>
+    <path id="p-out" class="trk draw" d="M1260,220 L1380,220"/>
+  </g>
+
+  <!-- what the lanes are -->
+  <text class="st-idx" x="750" y="34" text-anchor="middle">2 LANES IN USE · UP TO 30 AT ONCE · EACH FEATURE HAS ITS OWN BUILDER AND ITS OWN JUDGE</text>
+
+  <!-- ways back -->
+  <path id="p-retryA" class="arc" d="M836,128 C800,102 700,102 664,128" marker-end="url(#arr)"/>
+  <text class="arc-lbl" x="750" y="98" text-anchor="middle">the judge's issues go back, up to 3 tries</text>
+  <path id="p-retryB" class="arc" d="M836,268 C800,242 700,242 664,268" marker-end="url(#arr)"/>
+  <path id="p-recomb" class="arc" d="M1090,256 C1090,425 500,425 500,240" marker-end="url(#arr)"/>
+  <text class="arc-lbl" x="800" y="414" text-anchor="middle">does not combine with the others: built again on top of them</text>
+  <path id="p-back" class="arc" d="M400,262 C385,335 265,335 250,262" marker-end="url(#arr)"/>
+  <text class="arc-lbl" x="325" y="352" text-anchor="middle">a refused plan is sent back and made smaller</text>
+  <rect class="bin" x="1222" y="330" width="76" height="46" rx="6"/>
+  <text class="arc-lbl" x="1260" y="396" text-anchor="middle" style="fill:var(--fail)">failed today · 1</text>
+
+  <!-- memory: merged work leaves a summary, and the summaries ride a return line back to the next plan -->
+  <g id="memory">
+    <path class="mem-line" d="M1230,452 C1196,452 1190,498 1150,498 L196,498 C164,498 150,486 150,456 L150,236" marker-end="url(#arrMem)"/>
+    <path class="mem-line" d="M1383,294 L1383,404" marker-end="url(#arrMem)"/>
+    <text class="mem-lbl" x="690" y="488" text-anchor="middle">each finished item leaves a summary · the next plan and its builders read it</text>
+    <rect class="mem-box" x="1230" y="410" width="196" height="64" rx="12"/>
+    <g transform="translate(1246,426)">
+      <rect x="0" y="22" width="26" height="8" rx="2" class="mem-rec"/><rect x="3" y="12" width="26" height="8" rx="2" class="mem-rec"/><rect x="0" y="2" width="26" height="8" rx="2" class="mem-rec mem-top"/>
+    </g>
+    <text class="st-name" x="1286" y="440" style="font-size:26px">memory</text>
+    <text class="st-act" x="1286" y="462">38 items remembered</text>
+  </g>
+
+  <!-- hopper / backlog -->
+  <g class="hopper" id="hopper">
+    <rect x="22" y="236" width="80" height="12" rx="2"/>
+    <rect x="26" y="224" width="80" height="12" rx="2"/>
+    <rect x="20" y="212" width="80" height="12" rx="2"/>
+    <rect x="24" y="200" width="80" height="12" rx="2"/>
+    <rect x="21" y="188" width="80" height="12" rx="2"/>
+    <rect x="25" y="176" width="80" height="12" rx="2"/>
+    <text x="62" y="160" text-anchor="middle" class="st-idx">BACKLOG</text>
+    <text x="62" y="272" text-anchor="middle">14 waiting</text>
+  </g>
+
+  <!-- stations -->
+  <g id="stations"></g>
+
+  <!-- main terminal -->
+  <g id="main">
+    <rect class="main-bar" x="1380" y="150" width="6" height="140" rx="3"/>
+    <text class="st-name" x="1394" y="136" text-anchor="end" style="font-size:24px">main</text>
+    <text class="st-act" x="1370" y="316" text-anchor="end">5 merged today</text>
+    <g id="shipped"></g>
+  </g>
+
+  <!-- ambient flow dots + tokens -->
+  <g id="flow"></g>
+  <g id="tokens"></g>
+</svg>
+<div class="tip" id="tip"></div>
+</div>
+
+<div class="feed stage d2" aria-live="polite">
+  <span class="lbl">Just now</span>
+  <ol id="feed"></ol>
+</div>
+
+<!-- ======================= FIRST-SCREEN STRIP ======================= -->
+<div class="strip stage d3">
+  <section>
+    <p class="eyebrow">On the line</p>
+    <h2 class="now-title">The factory knows where its tokens go <small>r-1216-1412</small></h2>
+    <p style="margin:0;font-size:13.5px;color:var(--ink-2)">Planned at 14:04, approved by the reviewer on the first round. Two lanes in use of up to 30, each with its own builder and judge; feature 5 waits for feature 3's code.</p>
+    <div class="feat-row" id="chips"></div>
+  </section>
+  <section>
+    <p class="eyebrow">Needs you <span class="n red">2</span></p>
+    <ul class="attn">
+      <li tabindex="0" data-tok="X1">
+        <span class="g" style="background:var(--fail);box-shadow:0 0 0 4px rgba(200,36,58,.15)"></span>
+        <p><b>“A merge that conflicts never leaves the project broken” failed.</b> Three attempts on its second feature; the judge says the abort path has no test.</p>
+        <time title="Tue 16 Dec, 13:31">45 min ago</time>
+      </li>
+      <li tabindex="0" data-tok="F4">
+        <span class="g" style="background:var(--wait);box-shadow:0 0 0 4px rgba(183,122,0,.15)"></span>
+        <p><b>Builder B has been quiet for 3 min.</b> Its last step was the test command on feature 4, attempt 2. Not stalled yet; flagged at 5 min.</p>
+        <time title="Tue 16 Dec, 14:13">3 min ago</time>
+      </li>
+    </ul>
+  </section>
+  <section class="spend">
+    <p class="eyebrow">Spent today</p>
+    <div class="big">$<span id="spend">0.00</span><small>of $20</small></div>
+    <div class="gauge" aria-hidden="true"><span id="gauge"></span></div>
+    <p>About 7 more rounds at today's average of $2.51 a round.</p>
+    <p class="m">estimate at API rates · resets 00:00</p>
+  </section>
+</div>
+
+<!-- ======================= BELOW THE FOLD ======================= -->
+<div class="lower">
+  <section>
+    <h2>Shipped <em>today</em></h2>
+    <p class="sub">five merged · each line is the path it took through the factory</p>
+    <ol class="ship" id="ship"></ol>
+    <button class="show-all">show all 41 merged runs</button>
+  </section>
+  <section>
+    <h2>Next <em>in the hopper</em></h2>
+    <p class="sub">the loop takes the top item when the line is clear</p>
+    <ol class="queue">
+      <li><div><b>A jury picks by comparing pictures</b><span>Three fresh judges choose between two unlabelled screenshots.</span></div></li>
+      <li><div><b>The dashboard is rebuilt to the winning concept</b><span>Live data on the chosen mock-up; merges only if the jury prefers it.</span></div></li>
+      <li><div><b>A visual change must beat what it replaces</b><span>Before and after screenshots, judged side by side.</span></div></li>
+      <li><div><b>The factory knows where its time goes</b><span>Seconds per role and per step, per run and as a trend.</span></div></li>
+      <li><div><b>Less waiting around the builder</b><span>One builder session per run, targeted tests, a fast path for small items.</span></div></li>
+    </ol>
+    <p class="more">+ 9 more after these · 14 open in all</p>
+  </section>
+</div>
+
+<div class="health">
+  <div><div class="v" data-count="5">0</div><div class="l">runs merged today</div><div class="t up">▲ 2 more than yesterday</div><svg viewBox="0 0 120 30" preserveAspectRatio="none"><polyline points="0,24 20,22 40,26 60,18 80,20 100,12 120,8"/><circle cx="120" cy="8" r="2.5"/></svg></div>
+  <div><div class="v" data-count="64">0<small>%</small></div><div class="l">features passed on the first try</div><div class="t up">▲ from 52% last week</div><svg viewBox="0 0 120 30" preserveAspectRatio="none"><polyline points="0,20 20,22 40,17 60,18 80,14 100,12 120,10"/><circle cx="120" cy="10" r="2.5"/></svg></div>
+  <div><div class="v" data-count="41">0<small>min</small></div><div class="l">median time, brief to merge</div><div class="t down">▼ 8 min faster since parallel builders</div><svg viewBox="0 0 120 30" preserveAspectRatio="none"><polyline points="0,6 20,8 40,7 60,12 80,15 100,20 120,22"/><circle cx="120" cy="22" r="2.5"/></svg></div>
+  <div><div class="v" data-count="1">0</div><div class="l">run failed today, of 6 started</div><div class="t bad">● same as yesterday</div><svg viewBox="0 0 120 30" preserveAspectRatio="none"><polyline points="0,18 20,24 40,18 60,24 80,12 100,18 120,18"/><circle cx="120" cy="18" r="2.5"/></svg></div>
+</div>
+
+<footer><span>factory watch · 127.0.0.1:8765 · read-only</span><span>mock-up · living diagram concept</span></footer>
+</div>
+
+<script>
+(() => {
+const NS = "http://www.w3.org/2000/svg";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s);
+const svgEl = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const C = { live:"#ff4a1c", pass:"#167a52", wait:"#b77a00", fail:"#c8243a", idle:"#8b8574", ink:"#17150f" };
+
+/* ---------- stations ---------- */
+const ST = [
+  { id:"plan",    x:250,  y:220, r:40, name:"plan",    role:"planner",   act:"done · 5 features",  cls:"" },
+  { id:"review",  x:400,  y:220, r:40, name:"review",  role:"reviewer",  act:"approved · round 1", cls:"" },
+  { id:"bA",      x:640,  y:150, r:30, name:"build",   role:"builder A", act:"idle",                 cls:"", nameDy:-78, roleDy:46, actDy:62 },
+  { id:"jA",      x:860,  y:150, r:30, name:"judge",   role:"judge A",   act:"criterion 1 of 3 · reading the diff", cls:"live", live:true, nameDy:-78, roleDy:46, actDy:62 },
+  { id:"bB",      x:640,  y:290, r:30, name:"",        role:"builder B", act:"running tests · quiet 3 min", cls:"warn", slow:true, roleDy:46, actDy:62 },
+  { id:"jB",      x:860,  y:290, r:30, name:"",        role:"judge B",   act:"waiting for builder B", cls:"", roleDy:46, actDy:62 },
+  { id:"combine", x:1090, y:220, r:34, name:"combine", role:"factory",   act:"2 combined · tests pass", cls:"" },
+  { id:"merge",   x:1260, y:220, r:40, name:"merge",   role:"factory",   act:"waits for all 5",    cls:"", actDy:72 },
+];
+const gS = $("#stations");
+ST.forEach(s => {
+  const g = svgEl("g", { id:"st-" + s.id }, gS);
+  svgEl("circle", { class:"st-glow", cx:s.x, cy:s.y, r:s.r + 16, style: s.live ? "" : "display:none" }, g);
+  svgEl("circle", { class:"st-ring", cx:s.x, cy:s.y, r:s.r }, g);
+  svgEl("circle", { class:"st-halo" + (s.slow ? " slow" : ""), cx:s.x, cy:s.y, r:s.r + 7, style: (s.live || s.slow) ? "" : "display:none" }, g);
+  svgEl("circle", { cx:s.x, cy:s.y, r:3, fill:C.ink }, g);
+  if (s.name) { const n = svgEl("text", { class:"st-name", x:s.x, y:s.y + (s.nameDy ?? -s.r - 34), "text-anchor":"middle" }, g); n.textContent = s.name; }
+  const role = svgEl("text", { class:"st-role", x:s.x, y:s.y + (s.roleDy ?? -s.r - 14), "text-anchor":"middle" }, g); role.textContent = s.role;
+  const a = svgEl("text", { class:"st-act " + s.cls, id:"act-" + s.id, x:s.x, y:s.y + (s.actDy ?? s.r + 24), "text-anchor":"middle" }, g); a.textContent = s.act;
+});
+/* a station is lit only while it is doing something */
+function light(id, mode) {            // mode: "live" | "slow" | ""
+  const g = $("#st-" + id), glow = g.querySelector(".st-glow"), halo = g.querySelector(".st-halo");
+  glow.style.display = mode === "live" ? "" : "none";
+  halo.style.display = mode ? "" : "none"; halo.classList.toggle("slow", mode === "slow");
+}
+
+/* ---------- paths ---------- */
+const P = {}; document.querySelectorAll("#line path[id]").forEach(p => P[p.id.slice(2)] = p);
+document.querySelectorAll(".draw").forEach(p => p.style.setProperty("--len", p.getTotalLength()));
+const at = (id, t) => { const p = P[id]; return p.getPointAtLength(p.getTotalLength() * Math.max(0, Math.min(1, t))); };
+
+/* ---------- ambient flow: current runs along the line where work happens ---------- */
+const flows = [
+  { id:"rs", n:3, speed:.10, col:C.idle, r:1.6 },
+  { id:"a3", n:4, speed:.16, col:C.live, r:2 },      // lane A: the judge is at work
+  { id:"b1", n:6, speed:.012, col:C.wait, r:2 },     // lane B: nearly still, builder B is quiet
+  { id:"cm", n:5, speed:.05, col:C.idle, r:1.6 },
+];
+const gF = $("#flow");
+flows.forEach(f => { f.dots = Array.from({ length:f.n }, () => svgEl("circle", { r:f.r, fill:f.col, opacity:.75 }, gF)); f.len = P[f.id].getTotalLength(); f.ph = Math.random(); });
+
+/* ---------- work items ---------- */
+const INITIAL = () => [
+  { id:"F1", title:"Record token counts on every agent.done", state:"pass", att:1, score:"9.1", note:"Passed its own judge, combined, and waits at merge for the rest." },
+  { id:"F2", title:"Per-role token totals in the report",     state:"pass", att:1, score:"8.8", note:"Built beside feature 1, passed its own judge, combined cleanly." },
+  { id:"F3", title:"Tokens beside dollars on the dashboard",  state:"live", att:1, score:null,  note:"Lane A. Builder A finished it; judge A is on criterion 1 of 3." },
+  { id:"F4", title:"A project map kept after every merge",    state:"wait", att:2, score:null,  note:"Lane B, attempt 2. Judge B sent it back once. Builder B is running the tests; quiet for 3 min." },
+  { id:"F5", title:"Spec slices for builder and evaluator",   state:"idle", att:0, score:null,  note:"Needs feature 3's code, so it starts when feature 3 has been combined." },
+];
+const FEATS = INITIAL();
+const colOf = s => ({ pass:C.pass, live:C.live, wait:C.wait, fail:C.fail, idle:C.idle })[s];
+const gT = $("#tokens"); const T = {};
+function makeToken(f, x, y) {
+  const g = svgEl("g", { class:"tok", tabindex:0, role:"button", "aria-label": `${f.id}: ${f.title}` }, gT);
+  const halo = svgEl("circle", { r:18, fill:colOf(f.state), opacity:0, filter:"url(#glow)" }, g);
+  const ring = svgEl("circle", { class:"ring", r:16, stroke:colOf(f.state), opacity:0 }, g);
+  const body = svgEl("circle", { class:"body", r:12, fill:colOf(f.state) }, g);
+  const lbl = svgEl("text", {}, g); lbl.textContent = f.id;
+  const att = svgEl("text", { class:"att", x:14, y:-12 }, g);
+  const tk = { f, g, halo, ring, body, att, x, y, bob: Math.random() * 6 };
+  T[f.id] = tk; setState(tk, f.state); place(tk, x, y);
+  g.addEventListener("mouseenter", () => showTip(tk)); g.addEventListener("mouseleave", hideTip);
+  g.addEventListener("focus", () => showTip(tk)); g.addEventListener("blur", hideTip);
+  return tk;
+}
+function setState(tk, s) {
+  tk.f.state = s; const c = colOf(s);
+  tk.body.setAttribute("fill", c); tk.halo.setAttribute("fill", c); tk.ring.setAttribute("stroke", c);
+  tk.halo.setAttribute("opacity", s === "live" ? .55 : s === "fail" ? .6 : s === "wait" ? .35 : 0);
+  tk.att.textContent = tk.f.att > 1 ? "×" + tk.f.att : "";
+  tk.g.classList.remove("flash"); void tk.g.getBBox(); tk.g.classList.add("flash");
+  renderChips();
+}
+function place(tk, x, y) { tk.x = x; tk.y = y; }
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+function along(tk, id, t0, t1, ms) {
+  if (reduce) { const p = at(id, t1); place(tk, p.x, p.y); return Promise.resolve(); }
+  return new Promise(res => { const s = performance.now(); tk.moving = true;
+    const step = now => { const k = Math.min(1, (now - s) / ms); const p = at(id, t0 + (t1 - t0) * ease(k)); place(tk, p.x, p.y);
+      if (k < 1) requestAnimationFrame(step); else { tk.moving = false; res(); } };
+    requestAnimationFrame(step); });
+}
+function slide(tk, x, y, ms = 700) {
+  if (reduce) { place(tk, x, y); return Promise.resolve(); }
+  const x0 = tk.x, y0 = tk.y;
+  return new Promise(res => { const s = performance.now(); tk.moving = true;
+    const step = now => { const k = Math.min(1, (now - s) / ms), e = ease(k); place(tk, x0 + (x - x0) * e, y0 + (y - y0) * e);
+      if (k < 1) requestAnimationFrame(step); else { tk.moving = false; res(); } };
+    requestAnimationFrame(step); });
+}
+
+/* positions */
+const POS = {
+  bA:{ x:640, y:150 }, jA:{ x:860, y:150 }, bB:{ x:640, y:290 }, jB:{ x:860, y:290 }, combine:{ x:1090, y:220 },
+  premerge: i => ({ x:1150 + i * 26, y:220 }), prebuild: i => ({ x:470 - i * 26, y:220 }),
+};
+// the failed run parked in the bin
+const X1 = makeToken({ id:"✕", title:"A merge that conflicts never leaves the project broken", state:"fail", att:3, score:"5.8", note:"Run r-1216-1131 failed at 13:31: feature 2 used all 3 attempts. Needs a person." }, 1260, 353);
+T["X1"] = X1;
+function initTokens() {
+  let q = POS.premerge(0); makeToken(FEATS[0], q.x, q.y);
+  q = POS.premerge(1); makeToken(FEATS[1], q.x, q.y);
+  makeToken(FEATS[2], POS.jA.x, POS.jA.y);
+  makeToken(FEATS[3], POS.bB.x, POS.bB.y);
+  q = POS.prebuild(0); makeToken(FEATS[4], q.x, q.y);
+}
+initTokens();
+
+/* shipped pile at main */
+const gShip = $("#shipped");
+for (let i = 0; i < 5; i++) svgEl("circle", { cx:1366 - (i % 2) * 0, cy:276 - i * 22 + 0, r:8, fill:C.pass, stroke:C.ink, "stroke-width":1.2, opacity:.9 }, gShip);
+
+/* ---------- render loop: bobbing, flow dots ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = (now - last) / 1000; last = now;
+  flows.forEach(f => { f.ph = (f.ph + f.speed * dt) % 1;
+    f.dots.forEach((d, i) => { const t = (f.ph + i / f.n) % 1; const p = f.p0 = P[f.id].getPointAtLength(t * f.len);
+      d.setAttribute("cx", p.x); d.setAttribute("cy", p.y); d.setAttribute("opacity", (Math.sin(t * Math.PI) * .8).toFixed(2)); }); });
+  for (const k in T) { const tk = T[k]; const s = tk.f.state;
+    const bob = (!tk.moving && s === "live") ? Math.sin(now / 380 + tk.bob) * 2.2 : 0;
+    tk.g.setAttribute("transform", `translate(${tk.x.toFixed(1)},${(tk.y + bob).toFixed(1)})`);
+    if (s === "live") { const k2 = (now / 1400 + tk.bob) % 1; tk.ring.setAttribute("r", 13 + k2 * 14); tk.ring.setAttribute("opacity", (1 - k2) * .8); }
+    else if (s === "fail") { const k2 = (now / 2200) % 1; tk.ring.setAttribute("r", 13 + k2 * 18); tk.ring.setAttribute("opacity", (1 - k2) * .7); }
+    else tk.ring.setAttribute("opacity", 0);
+  }
+  if (!reduce) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (reduce) setInterval(() => frame(performance.now()), 500);
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip"), wrap = $("#lineWrap"), svg = $("#line");
+const stateWord = { pass:"passed", live:"at work", wait:"slow", fail:"failed", idle:"waiting" };
+function showTip(tk) {
+  const f = tk.f;
+  tip.innerHTML = `<span class="k">${f.id === "✕" ? "failed run" : "feature " + f.id.slice(1) + " of 5"} · ${stateWord[f.state]}</span><b>${f.title}</b><span class="v">${f.note}${f.score ? "<br>judge: " + f.score + " / 10" : ""}${f.att ? " · attempt " + f.att : ""}</span>`;
+  const r = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), s = r.width / 1440;
+  tip.style.left = (r.left - wr.left + tk.x * s) + "px"; tip.style.top = (r.top - wr.top + tk.y * s) + "px";
+  tip.classList.add("on");
+}
+function hideTip() { tip.classList.remove("on"); }
+
+/* ---------- chips under "on the line" ---------- */
+function renderChips() {
+  const el = $("#chips"); if (!el) return;
+  el.innerHTML = FEATS.map(f => `<button class="chip" data-tok="${f.id}" title="${f.note}"><i style="background:${colOf(f.state)}">${f.id}</i>${f.title}${f.att > 1 ? " · ×" + f.att : ""}</button>`).join("");
+}
+renderChips();
+function highlight(id) { const tk = T[id]; if (!tk) return; tk.g.classList.add("hl"); showTip(tk); }
+function unhighlight(id) { const tk = T[id]; if (!tk) return; tk.g.classList.remove("hl"); hideTip(); }
+document.addEventListener("mouseover", e => { const c = e.target.closest("[data-tok]"); if (c) highlight(c.dataset.tok); });
+document.addEventListener("mouseout",  e => { const c = e.target.closest("[data-tok]"); if (c) unhighlight(c.dataset.tok); });
+document.addEventListener("focusin",   e => { const c = e.target.closest("[data-tok]"); if (c) highlight(c.dataset.tok); });
+document.addEventListener("focusout",  e => { const c = e.target.closest("[data-tok]"); if (c) unhighlight(c.dataset.tok); });
+
+/* ---------- feed ---------- */
+const feedEl = $("#feed");
+function say(text) {
+  const li = document.createElement("li"); li.className = "in";
+  li.innerHTML = `<time>${new Date(Date.UTC(2026,11,16,14,16 + Math.floor(feedN/3))).toISOString().slice(11,16)}</time>${text}`;
+  feedN++;
+  const old = feedEl.querySelector("li:not(.out)");
+  feedEl.appendChild(li); requestAnimationFrame(() => requestAnimationFrame(() => li.classList.remove("in")));
+  if (old) { old.classList.add("out"); setTimeout(() => old.remove(), 700); }
+}
+let feedN = 0;
+say("Judge A is reading <b>feature 3</b>'s diff; builder B is running the tests on feature 4.");
+
+/* ---------- a scripted loop of beats, so the line reads as motion ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const act = (id, text, cls) => { const e = $("#act-" + id); e.textContent = text; if (cls !== undefined) e.setAttribute("class", "st-act " + cls); };
+async function story() {
+  const F3 = T.F3, F4 = T.F4, F5 = T.F5;
+  await sleep(3500);
+  act("jA", "criterion 3 of 3 · running the tests itself"); say("Judge A is running the tests itself before it rules on feature 3.");
+  await sleep(3500);
+  F3.f.score = "8.6"; F3.f.note = "Passed its own judge, 8.6. Being combined with features 1 and 2."; setState(F3, "pass");
+  say("Judge A passed <b>feature 3</b> with 8.6; the factory is combining it with features 1 and 2.");
+  act("jA", "idle", ""); light("jA", "");
+  await along(F3, "a3", 0, 1, 1300); await along(F3, "jc", 0, 1, 700);
+  act("combine", "testing 1, 2 and 3 together", "live"); light("combine", "live");
+  await sleep(3200);
+  act("combine", "3 combined · tests pass", ""); light("combine", "");
+  say("Features 1, 2 and 3 pass the tests <b>together</b>.");
+  const p = POS.premerge(2); await slide(F3, p.x, p.y, 700);
+  act("merge", "3 of 5 · waits for all 5");
+  await sleep(1200);
+  // lane A is free: feature 5 takes it
+  setState(F5, "live"); F5.f.att = 1; F5.f.note = "Lane A. Builder A started it a moment ago.";
+  act("bA", "reading the spec", "live"); light("bA", "live");
+  say("Feature 3 is in; builder A picked up <b>feature 5</b>, which needed it.");
+  await slide(F5, 500, 220, 400); await along(F5, "a1", 0, 1, 1400);
+  await sleep(2200);
+  // builder B finishes: its own judge takes feature 4
+  act("bB", "tests pass · committed", ""); light("bB", "");
+  flows[2].speed = .16; flows[2].dots.forEach(d => d.setAttribute("fill", C.live));
+  say("Builder B finished <b>feature 4</b>, attempt 2; judge B is checking it.");
+  setState(F4, "live"); await along(F4, "b2", 0, 1, 1400);
+  act("jB", "criterion 1 of 4 · reading the diff", "live"); light("jB", "live");
+  await sleep(3600);
+  // judge B sends it back along its own lane
+  F4.f.att = 3; F4.f.note = "Judge B sent it back: cached tokens are still counted twice. Attempt 3 of 3."; setState(F4, "wait");
+  act("jB", "issues sent back", "warn"); light("jB", "");
+  say("Judge B sent <b>feature 4</b> back: cached tokens are still counted twice. Attempt 3 of 3.");
+  await slide(F4, 836, 268, 300); await along(F4, "retryB", 0, 1, 1600); await slide(F4, POS.bB.x, POS.bB.y, 300);
+  act("bB", "fixing the judge's issue", "warn"); light("bB", "slow");
+  await sleep(4500);
+  // replay
+  say("Round 7 is still running · this mock-up replays the last minute.");
+  await sleep(2400);
+  for (const k of ["F1","F2","F3","F4","F5"]) { T[k].g.style.transition = "opacity .5s"; T[k].g.style.opacity = 0; }
+  await sleep(600);
+  for (const k of ["F1","F2","F3","F4","F5"]) T[k].g.remove();
+  FEATS.splice(0, 5, ...INITIAL());
+  initTokens();
+  ST.forEach(s => { act(s.id, s.act, s.cls); light(s.id, s.live ? "live" : s.slow ? "slow" : ""); });
+  flows[2].speed = .012; flows[2].dots.forEach(d => d.setAttribute("fill", C.wait));
+  say("Judge A is reading <b>feature 3</b>'s diff; builder B is running the tests on feature 4.");
+  story();
+}
+
+/* ---------- shipped list with journey strips ---------- */
+const SHIPPED = [
+  { t:"14:02", id:"r-1216-1250", title:"Parallel builders, two at a time", what:"Independent features now build side by side in their own worktrees.", judge:"Judge: 3 of 3 features passed, one after a second attempt.", review:1, loops:[0,1,0], feats:[["Planner marks depends_on and files","9.0"],["Two builders in separate worktrees","8.4 · 2 tries"],["Merge into run branch in plan order","8.9"]] },
+  { t:"12:48", id:"r-1216-1201", title:"Fast test runner as the test command", what:"The test command runs in parallel and finishes in 19 s instead of 74 s.", judge:"Judge: passed first time; it re-ran the suite itself.", review:1, loops:[0], feats:[["Parallel runner script","9.3"]] },
+  { t:"11:20", id:"r-1216-1034", title:"A usage limit is recognised and waited out", what:"A limit with a stated reset time now pauses the loop until then.", judge:"Judge: both features passed; one needed a clearer log line.", review:2, loops:[0,1], feats:[["Parse the reset time","8.7"],["Wait and resume","8.1 · 2 tries"]] },
+  { t:"10:05", id:"r-1216-0912", title:"Refused plans are made smaller", what:"A plan refused twice is planned again, smaller, up to five times.", judge:"Judge: passed; scenario 'shrinking plan' satisfied.", review:2, loops:[0,0], feats:[["Re-plan smaller on refusal","8.8"],["Stop after five plans","9.0"]] },
+  { t:"09:12", id:"r-1216-0838", title:"Article notes: is speed the right goal", what:"A page of notes on whether faster rounds make better software.", judge:"Judge: passed first time.", review:1, loops:[0], feats:[["Write the notes","8.6"]] },
+];
+function journey(s) {
+  const xs = [12, 46, 86, 124, 158];
+  let g = `<svg class="journey" viewBox="0 0 170 40" aria-hidden="true"><path class="j-trk" d="M12 24 H158"/>`;
+  if (s.review > 1) g += `<path class="j-loop" d="M46 20 C42 4 16 4 12 20"/>`;
+  const retries = s.loops.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < retries; i++) g += `<path class="j-loop" d="M124 20 C${120 - i*3} ${4 - i*2} ${90 + i*3} ${4 - i*2} 86 20"/>`;
+  ["plan","rev","build","judge","merge"].forEach((n, i) => { g += `<circle class="j-st" cx="${xs[i]}" cy="24" r="${i===4?5:4}" ${i===4?'style="fill:#167a52"':''}/><text x="${xs[i]}" y="38">${n}</text>`; });
+  s.loops.forEach((_, i) => { g += `<circle cx="${80 + i*6}" cy="24" r="1.6" fill="#17150f"/>`; });
+  return g + "</svg>";
+}
+$("#ship").innerHTML = SHIPPED.map(s => `<li>
+  <time title="Tue 16 Dec 2026, ${s.t}">${s.t}</time>
+  <div><h3>${s.title}<small>${s.id}</small></h3><p>${s.what} ${s.judge}</p>
+    <details><summary>${s.feats.length} feature${s.feats.length>1?"s":""} and verdicts</summary><ul>${s.feats.map(f => `<li>${f[0]} <span>· ${f[1]}</span></li>`).join("")}</ul></details></div>
+  ${journey(s)}</li>`).join("");
+
+/* ---------- counters, clocks ---------- */
+function countUp(el, to, ms, dec = 0) {
+  const small = el.querySelector("small"); const s = performance.now();
+  const step = now => { const k = Math.min(1, (now - s) / ms); const v = (to * (1 - Math.pow(1 - k, 3))).toFixed(dec);
+    el.firstChild.nodeValue = v; if (k < 1) requestAnimationFrame(step); };
+  if (!el.firstChild || el.firstChild.nodeType !== 3) el.insertBefore(document.createTextNode("0"), small);
+  reduce ? (el.firstChild.nodeValue = to.toFixed(dec)) : requestAnimationFrame(step);
+}
+let runSec = 12 * 60 + 4, agoSec = 1;
+setInterval(() => { runSec++; agoSec = (agoSec + 1) % 3;
+  $("#runClock").textContent = `${Math.floor(runSec / 60)}:${String(runSec % 60).padStart(2, "0")}`;
+  $("#ago").textContent = agoSec + "s";
+  const q = $("#act-bB"); if (q.textContent.startsWith("running tests")) { const m = Math.floor((182 + (runSec - 724)) / 60), s = (182 + (runSec - 724)) % 60; q.textContent = `running tests · quiet ${m}m ${String(s).padStart(2,"0")}s`; }
+}, 1000);
+
+/* ---------- first load ---------- */
+requestAnimationFrame(() => {
+  document.body.classList.add("ready");
+  setTimeout(() => {
+    const sp = $("#spend"), to = 17.58, s = performance.now();
+    const step = now => { const k = Math.min(1, (now - s) / 1400); sp.textContent = (to * (1 - Math.pow(1 - k, 3))).toFixed(2); if (k < 1) requestAnimationFrame(step); };
+    reduce ? (sp.textContent = to.toFixed(2)) : requestAnimationFrame(step);
+    $("#gauge").style.width = (to / 20 * 100) + "%";
+  }, 500);
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { countUp(e.target, +e.target.dataset.count, 1200); io.unobserve(e.target); } }), { threshold:.4 });
+  document.querySelectorAll("[data-count]").forEach(el => io.observe(el));
+  setTimeout(story, 1200);
+});
+})();
+</script>
+<script>
+(() => {
+  const d = document.getElementById("vDiagram"), tb = document.getElementById("vTable");
+  const line = document.getElementById("lineWrap"), table = document.getElementById("tableView");
+  const show = which => { const isT = which === "table"; table.hidden = !isT; line.style.display = isT ? "none" : ""; document.getElementById("whatDiagram").hidden = isT; document.getElementById("whatTable").hidden = !isT;
+    d.setAttribute("aria-selected", String(!isT)); tb.setAttribute("aria-selected", String(isT));
+    try { localStorage.setItem("factory-view", which); } catch (e) {} };
+  d.onclick = () => show("diagram"); tb.onclick = () => show("table");
+  let start = location.hash === "#table" ? "table" : "diagram";
+  try { if (location.hash !== "#diagram" && localStorage.getItem("factory-view") === "table") start = "table"; } catch (e) {}
+  show(start);
+})();
+</script>
+</body>
+</html>
+
+<style>
+/* ---------- the diagram leads; everything under it is quieter ---------- */
+h2{font:400 27px/1.1 var(--serif)}
+.lower{margin-top:28px; border-top:1px solid var(--rule); padding-top:30px}
+.spend .big{font-size:40px}
+.now-title{font-size:22px}
+.attn li{background:transparent}
+.queue li{border-color:var(--rule) !important; background:transparent !important; box-shadow:none !important; transform:none !important}
+.queue li:nth-child(1){border-left:3px solid var(--live) !important}
+.ship h3{font-weight:500; font-size:15px}
+</style>

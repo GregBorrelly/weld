@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weld-factory"
+version = "0.1.0"
+description = "A software factory for any repository: agents plan, build, judge and merge; a person manages intent."
+requires-python = ">=3.11"
+readme = "README.md"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+factory = "weld.cli:main"
+weld = "weld.cli:main"
+
+[tool.setuptools]
+packages = ["weld", "factory"]
+
+[tool.setuptools.package-data]
+weld = ["prompts/*.md"]
+
+[project.urls]
+Homepage = "https://github.com/GregBorrelly/weld"
