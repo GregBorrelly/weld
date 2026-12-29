@@ -1201,7 +1201,7 @@ class View:
                                         + "  " + pen.c(clip(said, max(0, inner // 2 - 14), g["ell"]), style if style != "active" else "dim"),
                                         pen.c(ago(now - (_num(a.get("t")) or now)) + " ago", "dim"), inner, pen))
             out += box("You asked", rows_asked, width, pen, "active" if live else "passed")
-        drawn = diagram(line, inner, pen, bool(tick % 2), max_lanes=4 if room >= 40 else 2 if room >= 24 else 1)
+        drawn = diagram(line, inner, pen, bool(tick % 2), max_lanes=4 if room >= 34 else 2 if room >= 16 else 1)
         out += box("The line", [""] + drawn + [""], width, pen, tag=clip(str(line.get("caption") or ""), max(0, width - 22), g["ell"]))
         if self._signed_out():
             newest = (snap.get("runs") or [{}])[0]          # the run that stopped for it: carried on if it paused, given again if it failed

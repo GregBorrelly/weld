@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The factory's record on one or more projects, counted from their `.weld/runs/*/state.json`.
 
-Usage: python3 scripts/numbers.py [PROJECT ...]     (default: this repository)
+Usage: python3 scripts/run_record.py [PROJECT ...]     (default: this repository)
 
 Prints a markdown table: runs and how they ended, features judged, passed, passed on the first attempt, and the
 cost as the worker reported it (an estimate at API rates; on a subscription nothing is billed per run).

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Pictures of the terminal app for the README, as SVG, drawn from the same sample project as the web pictures.
+"""A screen of the terminal app as an SVG picture. scripts/term_gif.py uses this to record the app.
 
-Usage: python3 scripts/term_svg.py OUT_DIR
+Usage: python3 scripts/term_svg.py OUT_DIR      (the same as scripts/term_gif.py OUT_DIR)
 
-Renders three screens with `weld.tui.View` (Home, a repo at work, the give-work form) and writes each as an SVG:
+`svg(lines, title)` draws one screen as `weld.tui.View.render` returns it:
 one <text> per word, placed by its column and held to its exact width, so box-drawing characters line up in any
 monospace font. The data is the screenshot fixture (scripts/screenshot.py) and three
 made-up repos on Home; nothing is read from a real project. Stdlib only.
@@ -170,54 +170,9 @@ class Shown:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    if len(args) != 1 or args[0] in ("-h", "--help"):
-        print(__doc__, file=sys.stderr)
-        return 2
-    out = Path(args[0])
-    out.mkdir(parents=True, exist_ok=True)
-    fixture = Path(tempfile.mkdtemp(prefix="factory-shots-svg-")) / "shop-app"
-    try:
-        screenshot.make_fixture(fixture)
-        snap = watch.snapshot(fixture)
-        now = snap["generated"]
-        pen = term.Pen(True)
-        home = Path.home()
-        shown = home / "code" / "shop-app"          # the path the pictures show; the data comes from the fixture
-        repos = [shown, home / "code" / "billing-api", home / "code" / "docs-site"]
-        snap = dict(snap, model="sonnet", deliver="merge")
-        view = tui.View("shop-app", Shown(), pen, root=shown, projects=repos)
-        (out / "weld-repo.svg").write_text(svg(view.render(snap, 132, 46, now=now, tick=3), "weld: a repo at work"))
-        view.key("n")
-        for ch in "Let people export their notes as CSV":
-            view.key(ch)
-        (out / "weld-give-work.svg").write_text(svg(view.render(snap, 132, 26, now=now, tick=3)[:22], "weld: give work"))
-        act = tui.View("shop-app", Shown(), pen, tab="activity", root=shown, projects=repos)
-        (out / "weld-activity.svg").write_text(svg(act.render(snap, 132, 34, now=now, tick=3), "weld: activity, every step in full"))
-        url = "https://github.com/you/shop-app/pull/128"
-        pr_run = dict(snap["runs"][0], phase="pr-opened", note=url, title="Let people export their notes as CSV", brief="Let people export their notes as CSV",
-                      in_progress=False, features=[{"id": "f1", "status": "passed"}, {"id": "f2", "status": "passed"}])
-        quiet = dict(snap, deliver="pr", runs=[pr_run], attention=[], now=None, status={"state": "idle", "text": "Idle: a pull request is waiting for you"},
-                     line={"stations": [], "table_rows": [], "counts": {"active": 0}}, feed_sentences=snap["feed_sentences"][:4], shipped=[])
-        prv = tui.View("shop-app", Shown(), pen, root=shown, projects=repos)
-        card = prv.render(quiet, 132, 44, now=now, tick=3)
-        (out / "weld-pull-request.svg").write_text(svg(card[:30], "weld: a pull request ready for you"))
-        (out / "weld-line.svg").write_text(animated(line_frames(pen), "weld: one task, start to finish", 1.6))
-        hv = tui.View("", None, pen, projects=repos, screen="home")
-        hv.home = [
-            {"path": shown, "name": "shop-app", "configured": True, "at_work": 2, "look": 1, "runs": 17, "loop": True,
-             "shipped": {"title": "Export runs as CSV", "t": now - 600}},
-            {"path": repos[1], "name": "billing-api", "configured": True, "at_work": 0, "look": 0, "runs": 42, "loop": False,
-             "shipped": {"title": "Retry failed webhooks with backoff", "t": now - 5400}},
-            {"path": repos[2], "name": "docs-site", "configured": True, "at_work": 0, "look": 0, "runs": 6, "loop": False,
-             "shipped": {"title": "Search across every page", "t": now - 90000}},
-            {"path": home / "code" / "mobile-app", "name": "mobile-app", "configured": False, "test": ("npm test", "package.json has a test script")},
-        ]
-        (out / "weld-home.svg").write_text(svg(hv.render({}, 132, 28, now=now, tick=3), "weld: home"))
-    finally:
-        shutil.rmtree(fixture.parent, ignore_errors=True)
-    print("wrote " + ", ".join(sorted(str(f) for f in out.glob("weld-*.svg"))))
-    return 0
+    """The pictures are made by scripts/term_gif.py, which uses this file to draw them."""
+    import term_gif
+    return term_gif.main(argv)
 
 
 if __name__ == "__main__":

@@ -257,7 +257,7 @@ def diagram(line: dict, width: int, pen: Pen, beat: bool = False, max_lanes: int
         drawn.pop()
     out += drawn
     if hidden:
-        out.append(pen.c(f"  and {hidden} more lane{'s' if hidden != 1 else ''} not shown (see the table: t)", "dim"))
+        out.append(pen.c(f"  and {hidden} more lane{'s' if hidden != 1 else ''} not shown (the Work page has them all)", "dim"))
     return out
 
 

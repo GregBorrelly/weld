@@ -1,6 +1,6 @@
 <h1 align="center">■ Weld</h1>
 
-<h3 align="center">Say what you want. Come back to a pull request.</h3>
+<h3 align="center">An engineering team in your terminal. It ships while you are away.</h3>
 
 <p align="center">
   <b>A software factory in your terminal, on the Claude plan you already pay for.</b><br>
@@ -24,8 +24,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/weld-line.svg" width="100%" alt="One task going down the line in seven steps: asked, planned, reviewed, built in two lanes at once, judged, combined, and delivered as a pull request">
+  <img src="docs/images/weld-demo.gif" width="100%" alt="A recording of Weld in a terminal: open a repo from Home, type a task into the form, choose a pull request, and watch it be planned, reviewed, built in two lanes, judged and delivered">
 </p>
+
+> [!NOTE]
+> **Weld is an experiment.** It is an early, working MVP, built in two weeks and mostly by itself. It has merged
+> real work, and it has failed in real ways; both are written up [below](#the-record-so-far). Expect rough edges,
+> read what it produces before you rely on it, and start with pull requests rather than merges on anything that
+> matters.
 
 ## Install
 
@@ -43,33 +49,6 @@ Set up Weld in this project: https://github.com/GregBorrelly/weld
 `weld demo` runs a whole task on a throwaway project with a scripted agent, so you can watch it move without
 spending anything.
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<a href="#from-nothing-to-a-pull-request"><img src="docs/images/weld-give-work.svg" width="100%" alt="The give-work form: task, repo, run now or backlog, merge or pull request, model"></a><br>
-<b>Say it in your own words</b><br>
-One form: the task, the repo, run it now or queue it, merge or pull request, which model. No ticket format, no YAML.
-</td>
-<td width="50%" valign="top">
-<a href="#watch-every-step-in-full"><img src="docs/images/weld-activity.svg" width="100%" alt="The activity page: every command, file read, test run and refusal, in full"></a><br>
-<b>Watch every step, in full</b><br>
-Every command an agent ran, every file it read, every test run and every refusal, as it happens. Nothing is summarised away.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="#rules-that-are-enforced-not-requested"><img src="docs/images/weld-repo.svg" width="100%" alt="A repo at work: the line, what needs a look, who is building what"></a><br>
-<b>Trust it, because it is checked</b><br>
-Your tests run before, during and after. The judge never sees the builder's conversation. Protected files cannot be edited.
-</td>
-<td width="50%" valign="top">
-<a href="#pull-requests-or-merges"><img src="docs/images/weld-pull-request.svg" width="100%" alt="A pull request card with the whole address and how many features passed"></a><br>
-<b>Take delivery your way</b><br>
-A pull request with a report written for the person who merges, or a straight merge. One click switches.
-</td>
-</tr>
-</table>
-
 ## From nothing to a pull request
 
 **1. Open it.** `weld` shows every repo it works on, and the git repositories it found nearby with the test
@@ -81,22 +60,31 @@ command it detected for each. Everything on screen is a button; everything also 
 and manifest for the test command, **runs it once**, and if it does not pass it asks you for the right one on the
 spot. Nothing is built on tests that cannot run.
 
-**3. Say what you want.** Press `n` or click the box. Choose pull request or merge, and the model, for this one
-task or for the repo.
+**3. Give it the task.** Press `n` or click the box, and type it in your own words. Choose pull request or merge,
+and the model, for this one task or for the repo.
+
+<img src="docs/images/weld-form.svg" width="100%" alt="The give-work form: the task, the repo it is for, run it now or add it to the backlog, merge or pull request">
 
 **4. Walk away.** The planner writes a spec with acceptance criteria. A reviewer sends it back or approves it.
 Builders work in parallel, each in its own git worktree. Weld runs your tests itself, and a separate judge grades
 each build, criterion by criterion, with evidence. A build that fails goes back to its builder with the judge's
 reasons, up to three times.
 
+<img src="docs/images/weld-building.svg" width="100%" alt="Two builders at work at once, each in its own lane on the line, with what each is doing">
+
 **5. Come back to a result.** A pull request with the whole story, or a merge. If something stopped it, the
 Overview says why in full and what to press.
+
+<img src="docs/images/weld-pull-request.svg" width="100%" alt="The Overview after delivery: a card with the pull request's whole address and how many features passed">
 
 A first run on a small fresh repository takes about a minute from Enter to merged.
 
 ## Watch every step, in full
 
-Five pages and a line that shows where every piece of work is.
+Five pages and a line that shows where every piece of work is. The Activity page is the run itself: every command
+an agent ran, every file it read, every test run and every refusal, as it happens. Nothing is summarised away.
+
+<img src="docs/images/weld-activity.svg" width="100%" alt="The Activity page: every step of the run in full, with who did it and for which feature">
 
 | Page | What it answers |
 |---|---|
@@ -174,7 +162,7 @@ screenshots of visual work for the judge and for you, and every run's report.
 
 ## The record so far
 
-Counted from the run logs by [`scripts/numbers.py`](scripts/numbers.py). These are real projects, including the
+Counted from the run logs by [`scripts/run_record.py`](scripts/run_record.py). These are real projects, including the
 runs that failed. It is not a benchmark.
 
 | Project | Runs | Merged | Failed | Stopped or paused | Features judged | Passed | Passed first try |
@@ -204,26 +192,31 @@ What these numbers do not show:
 
 ## How it compares
 
-[OpenFactory](https://github.com/AgentlyLabs/OpenFactory) is the best-known open project in this space, and a good
-one. The two make opposite bets about where the person belongs.
+[OpenFactory](https://github.com/AgentlyLabs/OpenFactory) is the best-known open project here, and worth reading
+before you choose. It and Weld answer the same question differently: **where does the person belong?**
 
-| | Weld | OpenFactory |
-|---|---|---|
-| **The bet** | You own the intent; the factory finishes the job | Agents work; you make every decision |
-| **Delivery** | A pull request or a merge, by itself, once tests and the judge agree | Stops before the merge for a person |
-| **Limits on agents** | Enforced in code: allowlists, protected paths, scenario fingerprints | Written in files the agent is asked to follow |
-| **Tests** | Run by Weld before the run, after every build, and on the combined result | Run by the agent |
-| **Is the reviewer any good?** | Measurable: `weld exam` plants defects and counts catches | Their own small test found the review "wasn't right more often" |
-| **Seeing what agents do** | Every step, live and in full, with refusals | What each agent did last |
-| **Setting up a repo** | In the app: finds and runs your test command, one config file | Your agent writes roles, workflows and rules into the repo |
-| **Coding agents** | Claude Code, any of its models, one per role if you like | Claude Code and Codex, more with glue |
-| **Accounts and limits across vendors** | Shows its own share of your Claude plan | Several accounts, every vendor's limits |
-| **Chat with an agent in the app** | No | Yes |
-| **Community** | New | About a thousand stars in its first week |
+**Who decides the merge.** OpenFactory keeps a person at every decision: agents build and review, and the work
+stops for you before it lands. That costs your attention and buys you certainty. Weld puts you at the two ends,
+the task and the pull request, and nothing in between. That buys back your attention, and it only works if the
+checks in the middle can be trusted, which is the rest of this list.
 
-Choose OpenFactory if you want to approve each merge and mix vendors today. Choose Weld if you want to hand work
-over and come back to it done, with the checking enforced. If you want Weld's checking and still want a say, set
-`deliver = "pr"`, or add `--gate spec,merge` to be asked about every plan and every merge.
+**Where the rules live.** OpenFactory's rules are pages in your repository that agents are told to follow; its own
+documentation says they are "told, not enforced". That makes them easy to read and change, for any kind of work.
+Weld's are code: which commands a role may run, which paths nobody may edit, your tests run by Weld and not by
+the agent. That is narrower. Only what a program can check is enforced, and judging whether the work is *good* is
+still a model's opinion.
+
+**Breadth or depth.** OpenFactory connects several vendors and accounts, shows every plan's limits, lets you chat
+with an agent, and offers a standard for factories that are not about software at all. Weld does one job with one
+agent program, Claude Code, and spends its effort on what happens between the task and the delivery.
+
+**What neither has shown.** That the result beats one careful person with one agent. OpenFactory's own small
+test found its review step took longer and "wasn't right more often". Weld's judge can be examined with planted
+defects, and has not yet been, at any scale that would mean something.
+
+So: choose OpenFactory to stay in the loop, mix vendors, or run a team's process through agents. Choose Weld to
+hand a task over and come back to it done. If you want Weld's checks and still want the last word, deliver pull
+requests, or add `--gate spec,merge` to be asked about every plan and every merge.
 
 ## Safe to run
 
